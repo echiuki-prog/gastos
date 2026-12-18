@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gastos por voz</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<meta name="theme-color" content="#e4002b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23e4002b'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3E$%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e4e4e4,#2a2a2a);--soft:light-dark(#f4f4f4,#1a1a1a);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:0 16px 80px}
+h1,h2{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:22px;border-top:4px solid var(--ink);padding-top:10px;margin:36px 0 14px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:0;min-height:44px;padding:0 16px;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);background:var(--bg);padding:0 10px;border-radius:0;width:100%}
+.mut{color:var(--mut)}.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 0 6px;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;font-stretch:100%}
+#sync{font-size:13px}
+.mes{display:flex;align-items:center;gap:6px;margin-top:22px}
+.mes button{width:44px;padding:0;font-size:22px;background:none}
+.mes b{font-stretch:112%;font-size:18px;flex:1}
+#total{font-size:clamp(52px,16vw,92px);font-stretch:112%;font-weight:800;line-height:1;letter-spacing:-.02em;margin:6px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin-bottom:6px}
+.stats div{background:var(--soft);padding:10px 12px}
+.stats b{display:block;font-size:20px;font-stretch:112%}
+.stats span{font-size:13px;color:var(--mut)}
+#usd{margin:6px 0 0;font-size:14px}
+</style>
+<header><h1>Gastos por voz</h1><span id="sync" class="mut">Guardado en este celu</span></header>
+<div class="mes"><button id="prev" aria-label="Mes anterior">‹</button><b id="mesNom"></b><button id="next" aria-label="Mes siguiente">›</button></div>
+<div id="total" class="num">$ 0</div>
+<div class="stats" id="stats"></div>
+<p id="usd" class="mut"></p>
+
+<style>
+.cargar{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.fila{display:flex;gap:8px}
+#mic{width:64px;min-height:56px;background:var(--red);color:#fff;font-size:26px;flex:none;display:grid;place-items:center}
+#mic.on{background:var(--ink);color:var(--bg);animation:pulso 1s infinite alternate}
+@keyframes pulso{to{opacity:.6}}
+#frase{min-height:56px;font-size:17px;border:2px solid var(--ink)}
+#ok{min-height:56px;background:var(--ink);color:var(--bg);font-weight:700;flex:none}
+#hint{margin:8px 0 0;font-size:13px;color:var(--mut)}
+#pend{display:grid;gap:10px;margin-top:12px}
+.card{border:2px solid var(--ink);padding:12px;display:grid;gap:8px}
+.card .g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+.card label{font-size:13px;color:var(--mut);display:grid;gap:2px}
+.card .acc{display:flex;gap:8px;justify-content:flex-end}
+.card .acc .si{background:var(--red);color:#fff;font-weight:700}
+.todas{display:flex;gap:8px}
+.todas button{flex:1}.todas .si{background:var(--red);color:#fff;font-weight:700}
+</style>
+<section class="cargar">
+  <form class="fila" id="form">
+    <button type="button" id="mic" aria-label="Dictar gasto" hidden>🎙</button>
+    <input id="frase" autocomplete="off" placeholder="Ej: gasté 4500 en el súper con débito" aria-label="Gasto">
+    <button id="ok">Cargar</button>
+  </form>
+  <p id="hint">Podés decir varios juntos: “nafta 30 lucas y un café de 3.000 ayer”.</p>
+  <div id="pend"></div>
+</section>
+
+<style>
+.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;width:100%;text-align:left;min-height:0}
+.cat .n{font-weight:700}
+.cat .m{text-align:right;font-weight:700}
+.cat .d{font-size:13px;color:var(--mut)}
+.cat .d.r{text-align:right}
+.bar{grid-column:1/-1;height:10px;background:var(--soft);position:relative;margin-top:4px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar i.over{background:var(--red)}
+.bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--red)}
+.pres{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
+.pres input{flex:1}
+.up{color:var(--red)}
+#vacio{padding:18px 0}
+</style>
+<h2>Por categoría</h2>
+<p class="mut small" style="margin:-6px 0 4px">Tocá una categoría para ponerle presupuesto mensual.</p>
+<div id="cats"></div>
+
+<style>
+.dia{font-size:13px;color:var(--mut);margin:18px 0 4px;text-transform:capitalize}
+.mov{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mov b{display:block;overflow-wrap:anywhere}.mov b::first-letter{text-transform:uppercase}
+.mov .x{min-height:44px;width:44px;padding:0;background:none;color:var(--mut)}
+.mov .x.conf{background:var(--red);color:#fff;width:auto;padding:0 10px;font-size:13px}
+.pie{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+</style>
+<h2>Movimientos</h2>
+<div id="movs"></div>
+<h2>Respaldo</h2>
+<p class="mut small" style="margin:-6px 0 10px">Tus gastos viven solo en este navegador. Descargá un respaldo cada tanto: si borrás los datos del navegador o cambiás de celu, con ese archivo los recuperás.</p>
+<div class="pie" style="margin-top:0"><button id="bak">Descargar respaldo</button><button id="res">Restaurar respaldo</button><button id="csvd">Descargar CSV del mes</button><button id="csv">Copiar CSV del mes</button><input type="file" id="resf" accept=".json,application/json" hidden></div>
+<p id="csvok" class="mut small"></p>
+<p class="mut small" style="margin-top:24px">Funciona sin cuenta y sin servidor: nada sale de este celu, salvo el audio del dictado, que procesa el reconocimiento de voz del navegador o del teclado.</p>
+</main>
+
+<script>
+{
+const CATS=['Supermercado','Comida afuera','Transporte','Servicios','Hogar','Salud','Ocio','Ropa','Otros'];
+const MEDIOS=['','débito','crédito','efectivo','transferencia','billetera'];
+const KW={
+ 'Supermercado':'super supermercado coto carrefour jumbo disco vea changomas almacen verduleria verdura carniceria chino dietetica fiambreria panaderia mercaderia compras',
+ 'Comida afuera':'cafe cafecito restaurante resto restaurant almuerzo cena delivery pedidosya rappi pizza birra cerveza helado mcdonalds burger hamburguesa empanadas bar sushi parrilla merienda desayuno medialunas',
+ 'Transporte':'nafta combustible sube colectivo bondi subte tren uber cabify didi taxi remis peaje estacionamiento ypf shell axion cochera gasoil',
+ 'Servicios':'luz gas agua internet celular telefono edenor edesur metrogas abl netflix spotify cable seguro flow personal movistar claro youtube disney hbo icloud',
+ 'Hogar':'alquiler expensas ferreteria limpieza muebles mueble lavanderia plomero electricista',
+ 'Salud':'farmacia medico remedios remedio prepaga osde dentista odontologo analisis psicologo psicologa gimnasio gym kinesiologo',
+ 'Ocio':'cine teatro recital entrada entradas salida juego steam libro libros viaje hotel boliche show',
+ 'Ropa':'ropa zapatillas remera pantalon campera zapatos jean buzo medias'
+};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoy=()=>ymd(new Date());
+const fmt=n=>'$ '+Math.round(n).toLocaleString('es-AR');
+const fmtU=n=>'US$ '+(Math.round(n*100)/100).toLocaleString('es-AR');
+const parseD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+
+let gastos=[],config={budgets:{},learned:{}},pend=[],cur=new Date();cur.setDate(1);
+
+/* ---- almacenamiento local de respaldo ---- */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+gastos=LS.get('gv-gastos',[]);config=Object.assign({budgets:{},learned:{}},LS.get('gv-config',{}));
+
+/* ---- parser local ---- */
+const DIAS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+function fechaDe(t){
+  const d=new Date();
+  if(/\banteayer\b/.test(t)){d.setDate(d.getDate()-2);return ymd(d)}
+  if(/\bayer\b/.test(t)){d.setDate(d.getDate()-1);return ymd(d)}
+  for(let i=0;i<7;i++)if(new RegExp('\\b'+DIAS[i]+'\\b').test(t)){let diff=(d.getDay()-i+7)%7||7;d.setDate(d.getDate()-diff);return ymd(d)}
+  const m=t.match(/\b(?:el\s+)?(\d{1,2})\/(\d{1,2})\b/);if(m){const x=new Date(d.getFullYear(),+m[2]-1,+m[1]);if(x>d)x.setFullYear(x.getFullYear()-1);return ymd(x)}
+  return ymd(d);
+}
+function medioDe(t){
+  if(/debito/.test(t))return'débito';
+  if(/credito|tarjeta|visa|master|amex/.test(t))return'crédito';
+  if(/efectivo|cash|billete/.test(t))return'efectivo';
+  if(/transferencia|transferi/.test(t))return'transferencia';
+  if(/mercado ?pago|\bmp\b|uala|billetera|qr\b|naranja x|cuenta dni|modo\b/.test(t))return'billetera';
+  return'';
+}
+function montoDe(t){
+  const m=t.match(/(u\$s|usd|us\$)?\s*\$?\s*(\d+(?:[.,]\d+)*)\s*(k\b|mil\b|lucas?\b|palos?\b|millon(?:es)?\b|m\b)?\s*(dolares|dolar|usd|verdes)?/);
+  if(!m)return null;
+  let s=m[2],v;
+  if(s.includes('.')&&s.includes(','))v=parseFloat(s.replace(/\./g,'').replace(',','.'));
+  else if(s.includes('.'))v=/^\d{1,3}(\.\d{3})+$/.test(s)?parseFloat(s.replace(/\./g,'')):parseFloat(s);
+  else if(s.includes(','))v=/^\d{1,3}(,\d{3})+$/.test(s)?parseFloat(s.replace(/,/g,'')):parseFloat(s.replace(',','.'));
+  else v=parseFloat(s);
+  const mul=m[3]||'';
+  if(/^(k|mil|luca)/.test(mul))v*=1e3;else if(/^(palo|millon|m$)/.test(mul))v*=1e6;
+  return{v,usd:!!(m[1]||m[4]),raw:m[0]};
+}
+function catDe(t){
+  for(const k of Object.keys(config.learned||{}))if(k&&t.includes(k))return config.learned[k];
+  const w=t.split(/[^a-z0-9]+/);
+  for(const c in KW)for(const k of KW[c].split(' '))if(w.includes(k))return c;
+  return'Otros';
+}
+const RELLENO=/\b(gaste|gastamos|pague|pagamos|compre|compramos|cargue|me sali[oó]|salio|en|el|la|los|las|un|una|de|del|con|por|al|y|e|pesos|mangos|hoy|ayer|anteayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|debito|credito|tarjeta|efectivo|transferencia|mercado ?pago|billetera|dolares|dolar|usd)\b/g;
+function parseLocal(frase){
+  const t0=norm(frase);
+  const partes=t0.split(/\s*(?:,(?!\d)|;|\by\b|\be\b|\bmas\b|\btambien\b)\s*/);
+  const segs=[];
+  for(const p of partes){if(!p.trim())continue;if(/\d/.test(p)||!segs.length)segs.push(p);else segs[segs.length-1]+=' '+p}
+  const fechaG=fechaDe(t0),medioG=medioDe(t0);
+  return segs.map(s=>{
+    const m=montoDe(s);if(!m)return null;
+    let desc=s.replace(m.raw,' ').replace(RELLENO,' ').replace(/\b(lucas?|mil|k|palos?)\b/g,' ').replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim();
+    return{monto:m.v,moneda:m.usd?'USD':'ARS',categoria:catDe(s),descripcion:desc,fecha:/ayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|\d\/\d/.test(s)?fechaDe(s):fechaG,medio:medioDe(s)||medioG};
+  }).filter(Boolean);
+}
+
+async function procesar(){
+  const frase=$('frase').value.trim();if(!frase)return;
+  $('ok').disabled=true;$('ok').textContent='…';
+  let items=[];
+  items=parseLocal(frase);
+  $('ok').disabled=false;$('ok').textContent='Cargar';
+  if(!items.length){$('hint').textContent='No encontré un monto. Probá: “1500 de café con efectivo”.';return}
+  items.forEach(o=>{o.tmp=Math.random().toString(36).slice(2);o.sug=o.categoria});
+  pend.push(...items);$('frase').value='';$('hint').textContent='Revisá y confirmá.';
+  drawPend();
+}
+
+/* ---- tarjetas de confirmación ---- */
+function drawPend(){
+  const el=$('pend');
+  if(!pend.length){el.innerHTML='';return}
+  el.innerHTML=pend.map(o=>`<div class="card" data-t="${o.tmp}">
+    <div class="g"><label>Monto<input inputmode="decimal" data-f="monto" value="${esc(o.monto)}"></label>
+    <label>Categoría<select data-f="categoria">${CATS.map(c=>`<option${c===o.categoria?' selected':''}>${c}</option>`).join('')}</select></label></div>
+    <label>Descripción<input data-f="descripcion" value="${esc(o.descripcion)}"></label>
+    <div class="g"><label>Fecha<input type="date" data-f="fecha" value="${esc(o.fecha)}"></label>
+    <label>Medio<select data-f="medio">${MEDIOS.map(m=>`<option value="${m}"${m===o.medio?' selected':''}>${m||'—'}</option>`).join('')}</select></label></div>
+    <div class="g"><label>Moneda<select data-f="moneda"><option${o.moneda==='ARS'?' selected':''}>ARS</option><option${o.moneda==='USD'?' selected':''}>USD</option></select></label>
+    <div class="acc" style="align-items:end"><button type="button" data-a="no">Descartar</button><button type="button" class="si" data-a="si">Guardar</button></div></div>
+  </div>`).join('')+(pend.length>1?`<div class="todas"><button type="button" data-a="nada">Descartar todos</button><button type="button" class="si" data-a="todos">Guardar los ${pend.length}</button></div>`:'');
+}
+$('pend').addEventListener('input',e=>{
+  const c=e.target.closest('.card'),f=e.target.dataset.f;if(!c||!f)return;
+  const o=pend.find(x=>x.tmp===c.dataset.t);if(!o)return;
+  o[f]=f==='monto'?parseFloat(String(e.target.value).replace(/\./g,'').replace(',','.'))||0:e.target.value;
+});
+$('pend').addEventListener('click',e=>{
+  const a=e.target.dataset.a;if(!a)return;
+  if(a==='nada'){pend=[];drawPend();return}
+  if(a==='todos'){pend.slice().forEach(guardar);pend=[];drawPend();return}
+  const t=e.target.closest('.card').dataset.t,o=pend.find(x=>x.tmp===t);
+  pend=pend.filter(x=>x.tmp!==t);
+  if(a==='si')guardar(o);
+  drawPend();
+});
+
+/* ---- persistencia ---- */
+function guardar(o){
+  if(!(o.monto>0))return;
+  const g={id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),monto:o.monto,moneda:o.moneda,categoria:o.categoria,descripcion:o.descripcion.trim(),fecha:o.fecha,medio:o.medio,creado:Date.now()};
+  const k=norm(g.descripcion).trim();
+  if(k&&k.length>2){config.learned={...config.learned,[k]:g.categoria};const ks=Object.keys(config.learned);if(ks.length>200)delete config.learned[ks[0]];saveConfig()}
+  gastos=[...gastos,g];LS.set('gv-gastos',gastos);render();
+  const m=parseD(g.fecha);cur=new Date(m.getFullYear(),m.getMonth(),1);render();
+}
+function borrar(id){
+  gastos=gastos.filter(g=>g.id!==id);LS.set('gv-gastos',gastos);render();
+}
+function saveConfig(){LS.set('gv-config',config)}
+const setSync=t=>$('sync').textContent=t;
+
+/* ---- informe ---- */
+function render(){
+  const y=cur.getFullYear(),m=cur.getMonth();
+  const nom=cur.toLocaleDateString('es-AR',{month:'long',year:'numeric'});
+  $('mesNom').textContent=nom.charAt(0).toUpperCase()+nom.slice(1);
+  const now=new Date(),esActual=now.getFullYear()===y&&now.getMonth()===m;
+  const delMes=(yy,mm)=>gastos.filter(g=>{const d=parseD(g.fecha);return d.getFullYear()===yy&&d.getMonth()===mm});
+  const mes=delMes(y,m),ars=mes.filter(g=>g.moneda!=='USD'),usd=mes.filter(g=>g.moneda==='USD');
+  const py=m?y:y-1,pm=m?m-1:11,ant=delMes(py,pm).filter(g=>g.moneda!=='USD');
+  const corte=esActual?now.getDate():31;
+  const antHasta=ant.filter(g=>parseD(g.fecha).getDate()<=corte);
+  const sum=a=>a.reduce((s,g)=>s+g.monto,0);
+  const tot=sum(ars),totAnt=sum(antHasta),dim=new Date(y,m+1,0).getDate();
+  $('total').textContent=fmt(tot);
+  const varp=totAnt?Math.round((tot/totAnt-1)*100):null;
+  const st=[];
+  if(esActual)st.push([fmt(now.getDate()?tot/now.getDate()*dim:0),'Proyección a fin de mes']);
+  st.push([varp===null?'—':(varp>0?'+':'')+varp+'%',esActual?'vs. mes anterior a esta altura':'vs. mes anterior']);
+  st.push([fmt(esActual?tot/now.getDate():tot/dim),'Promedio por día']);
+  const budTot=Object.values(config.budgets||{}).reduce((s,v)=>s+(+v||0),0);
+  st.push(budTot?[Math.round(tot/budTot*100)+'%','del presupuesto ('+fmt(budTot)+')']:[String(mes.length),'gastos cargados']);
+  $('stats').innerHTML=st.map(([b,s])=>`<div><b class="num">${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('usd').textContent=usd.length?`Además: ${fmtU(sum(usd))} en ${usd.length} gasto${usd.length>1?'s':''} en dólares.`:'';
+
+  const porCat=CATS.map(c=>{const a=ars.filter(g=>g.categoria===c),p=antHasta.filter(g=>g.categoria===c);return{c,t:sum(a),n:a.length,p:sum(p),b:+(config.budgets||{})[c]||0}}).filter(o=>o.t||o.b).sort((a,b)=>b.t-a.t);
+  const max=Math.max(1,...porCat.map(o=>Math.max(o.t,o.b)));
+  $('cats').innerHTML=porCat.length?porCat.map(o=>{
+    const pct=tot?Math.round(o.t/tot*100):0,dv=o.p?Math.round((o.t/o.p-1)*100):null,over=o.b&&o.t>o.b;
+    return`<div class="cat" data-c="${esc(o.c)}" role="button" tabindex="0">
+      <span class="n">${esc(o.c)}</span><span class="m num">${fmt(o.t)}</span>
+      <span class="d">${pct}% · ${o.n} gasto${o.n===1?'':'s'}${dv!==null?` · <span class="${dv>0?'up':''}">${dv>0?'+':''}${dv}% vs. mes ant.</span>`:''}</span>
+      <span class="d r">${o.b?(over?'<span class="up">pasado '+fmt(o.t-o.b)+'</span>':'quedan '+fmt(o.b-o.t)):''}</span>
+      <div class="bar"><i class="${over?'over':''}" style="width:${o.t/max*100}%"></i>${o.b?`<em style="left:calc(${o.b/max*100}% - 1px)"></em>`:''}</div>
+    </div>`}).join('')+`<div class="cat" data-c="" role="button" tabindex="0"><span class="mut small">+ Presupuesto para otra categoría</span></div>`
+    :`<p id="vacio" class="mut">Todavía no hay gastos este mes. Tocá el micrófono o escribí arriba.</p>`;
+
+  const porDia={};mes.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.creado-a.creado).forEach(g=>(porDia[g.fecha]??=[]).push(g));
+  $('movs').innerHTML=Object.keys(porDia).map(f=>`<div class="dia">${esc(parseD(f).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'short'}))}</div>`+porDia[f].map(g=>`<div class="mov"><div><b>${esc(g.descripcion||g.categoria)}</b><span class="mut small">${esc(g.categoria)}${g.medio?' · '+esc(g.medio):''}</span></div><span class="num">${g.moneda==='USD'?fmtU(g.monto):fmt(g.monto)}</span><button class="x" data-id="${esc(g.id)}" aria-label="Borrar">✕</button></div>`).join('')).join('')||'<p class="mut">Sin movimientos.</p>';
+}
+$('prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
+$('next').onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
+$('movs').addEventListener('click',e=>{
+  const b=e.target.closest('.x');if(!b)return;
+  if(b.classList.contains('conf'))borrar(b.dataset.id);
+  else{b.classList.add('conf');b.textContent='Borrar';setTimeout(()=>{if(b.isConnected){b.classList.remove('conf');b.textContent='✕'}},3000)}
+});
+function abrirPres(row){
+  if(row.querySelector('.pres'))return;
+  const c=row.dataset.c;
+  const sel=c?'':`<select class="pc">${CATS.map(x=>`<option>${x}</option>`).join('')}</select>`;
+  row.insertAdjacentHTML('beforeend',`<div class="pres">${sel}<input class="pv" inputmode="numeric" placeholder="Presupuesto mensual" value="${c&&config.budgets[c]?config.budgets[c]:''}"><button type="button" class="pok">OK</button></div>`);
+  row.querySelector('.pv').focus();
+}
+$('cats').addEventListener('click',e=>{
+  const row=e.target.closest('.cat');if(!row)return;
+  if(e.target.classList.contains('pok')){
+    const c=row.dataset.c||row.querySelector('.pc').value,v=parseFloat(row.querySelector('.pv').value.replace(/\./g,''))||0;
+    const b={...config.budgets};if(v>0)b[c]=v;else delete b[c];config.budgets=b;saveConfig();render();return}
+  if(e.target.closest('.pres'))return;
+  abrirPres(row);
+});
+$('cats').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('cat'))abrirPres(e.target);if(e.key==='Enter'&&e.target.classList.contains('pv'))e.target.parentNode.querySelector('.pok').click()});
+$('form').addEventListener('submit',e=>{e.preventDefault();procesar()});
+$('csv').onclick=()=>{
+  const y=cur.getFullYear(),m=cur.getMonth();
+  const rows=gastos.filter(g=>{const d=parseD(g.fecha);return d.getFullYear()===y&&d.getMonth()===m}).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const txt=['fecha,descripcion,categoria,medio,moneda,monto',...rows.map(g=>[g.fecha,q(g.descripcion),q(g.categoria),g.medio,g.moneda,g.monto].join(','))].join('\n');
+  navigator.clipboard.writeText(txt).then(()=>$('csvok').textContent='Copiado ✓',()=>$('csvok').textContent='No se pudo copiar');
+};
+
+render();
+
+/* ---- respaldo ---- */
+const bajar=(nombre,txt,tipo)=>{const u=URL.createObjectURL(new Blob([txt],{type:tipo}));const a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+function csvMes(){
+  const y=cur.getFullYear(),m=cur.getMonth();
+  const rows=gastos.filter(g=>{const d=parseD(g.fecha);return d.getFullYear()===y&&d.getMonth()===m}).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  return['fecha,descripcion,categoria,medio,moneda,monto',...rows.map(g=>[g.fecha,q(g.descripcion),q(g.categoria),g.medio,g.moneda,g.monto].join(','))].join('\n');
+}
+$('csvd').onclick=()=>bajar(`gastos-${cur.getFullYear()}-${pad(cur.getMonth()+1)}.csv`,'\ufeff'+csvMes(),'text/csv');
+$('bak').onclick=()=>{bajar(`respaldo-gastos-${hoy()}.json`,JSON.stringify({app:'gastos-por-voz',v:1,gastos,config},null,1),'application/json');LS.set('gv-ultimo-respaldo',hoy());$('csvok').textContent='Respaldo descargado ✓'};
+$('res').onclick=()=>$('resf').click();
+$('resf').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());if(!Array.isArray(d.gastos))throw 0;
+    const ids=new Set(gastos.map(g=>g.id));let n=0;
+    d.gastos.forEach(g=>{if(g&&g.id&&!ids.has(g.id)&&+g.monto>0&&/^\d{4}-\d{2}-\d{2}$/.test(g.fecha)){gastos.push({id:String(g.id),monto:+g.monto,moneda:g.moneda==='USD'?'USD':'ARS',categoria:CATS.includes(g.categoria)?g.categoria:'Otros',descripcion:String(g.descripcion||''),fecha:g.fecha,medio:MEDIOS.includes(g.medio)?g.medio:'',creado:+g.creado||0});n++}});
+    if(d.config){config.budgets={...(d.config.budgets||{}),...config.budgets};config.learned={...(d.config.learned||{}),...config.learned};saveConfig()}
+    LS.set('gv-gastos',gastos);render();$('csvok').textContent=`Restaurado: ${n} gasto${n===1?'':'s'} nuevo${n===1?'':'s'}.`;
+  }catch{$('csvok').textContent='Ese archivo no es un respaldo válido.'}
+  e.target.value='';
+};
+{const u=LS.get('gv-ultimo-respaldo',null);if(gastos.length>20&&(!u||(Date.now()-parseD(u))/864e5>30))$('csvok').textContent=u?`Último respaldo: ${u}. Conviene hacer uno nuevo.`:'Todavía no descargaste ningún respaldo.'}
+try{navigator.storage?.persist?.()}catch{}
+
+/* ---- dictado del navegador ---- */
+{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('hint').textContent='Tip: tocá el campo y usá el micrófono del teclado para dictar. Podés decir varios gastos juntos.'}
+  else{
+    const mic=$('mic');mic.hidden=false;let rec=null,base='',fin='';
+    mic.onclick=()=>{
+      if(rec){rec.stop();return}
+      rec=new SR();rec.lang='es-AR';rec.interimResults=true;rec.continuous=false;
+      base=$('frase').value.trim();fin='';
+      rec.onresult=e=>{let tmp='';fin='';for(const r of e.results){if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript}$('frase').value=(base+' '+fin+' '+tmp).replace(/\s+/g,' ').trim()};
+      rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){mic.hidden=true;$('hint').textContent='Sin permiso de micrófono: usá el micrófono del teclado.'}};
+      rec.onend=()=>{rec=null;mic.classList.remove('on');mic.setAttribute('aria-label','Dictar gasto');if(fin.trim())procesar()};
+      try{rec.start();mic.classList.add('on');mic.setAttribute('aria-label','Detener dictado')}catch{rec=null}
+    };
+  }
+}
+}
+</script>
+</body>
+</html>
