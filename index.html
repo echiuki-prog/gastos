@@ -108,6 +108,18 @@ header h1{font-size:17px;font-stretch:100%}
 </style>
 <h2>Movimientos</h2>
 <div id="movs"></div>
+<style>
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.cl b{font-weight:600;overflow-wrap:anywhere}
+.cl button{font-size:14px;padding:0 12px}
+.cl .del.conf{background:var(--red);color:#fff}
+.nueva{display:flex;gap:8px;margin-top:12px}
+.nueva button{background:var(--ink);color:var(--bg);font-weight:700;flex:none}
+</style>
+<h2>Categorías</h2>
+<div id="catlist"></div>
+<form class="nueva" id="catform"><input id="catnew" placeholder="Nueva categoría, ej: Mascotas" maxlength="30" autocomplete="off" aria-label="Nueva categoría"><button>Agregar</button></form>
+<p id="catmsg" class="mut small"></p>
 <h2>Respaldo</h2>
 <p class="mut small" style="margin:-6px 0 10px">Tus gastos viven solo en este navegador. Descargá un respaldo cada tanto: si borrás los datos del navegador o cambiás de celu, con ese archivo los recuperás.</p>
 <div class="pie" style="margin-top:0"><button id="bak">Descargar respaldo</button><button id="res">Restaurar respaldo</button><button id="csvd">Descargar CSV del mes</button><button id="csv">Copiar CSV del mes</button><input type="file" id="resf" accept=".json,application/json" hidden></div>
@@ -117,7 +129,8 @@ header h1{font-size:17px;font-stretch:100%}
 
 <script>
 {
-const CATS=['Supermercado','Comida afuera','Transporte','Servicios','Hogar','Salud','Ocio','Ropa','Otros'];
+const DEF_CATS=['Supermercado','Comida afuera','Transporte','Servicios','Hogar','Salud','Ocio','Ropa','Otros'];
+let CATS=DEF_CATS.slice();
 const MEDIOS=['','débito','crédito','efectivo','transferencia','billetera'];
 const KW={
  'Supermercado':'super supermercado coto carrefour jumbo disco vea changomas almacen verduleria verdura carniceria chino dietetica fiambreria panaderia mercaderia compras',
@@ -143,7 +156,8 @@ let gastos=[],config={budgets:{},learned:{}},pend=[],cur=new Date();cur.setDate(
 
 /* ---- almacenamiento local de respaldo ---- */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-gastos=LS.get('gv-gastos',[]);config=Object.assign({budgets:{},learned:{}},LS.get('gv-config',{}));
+gastos=LS.get('gv-gastos',[]);config=Object.assign({budgets:{},learned:{},ren:{}},LS.get('gv-config',{}));
+if(Array.isArray(config.cats)&&config.cats.length)CATS=config.cats.slice();if(!CATS.includes('Otros'))CATS.push('Otros');
 
 /* ---- parser local ---- */
 const DIAS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
@@ -176,9 +190,10 @@ function montoDe(t){
   return{v,usd:!!(m[1]||m[4]),raw:m[0]};
 }
 function catDe(t){
-  for(const k of Object.keys(config.learned||{}))if(k&&t.includes(k))return config.learned[k];
+  for(const k of Object.keys(config.learned||{}))if(k&&t.includes(k)&&CATS.includes(config.learned[k]))return config.learned[k];
   const w=t.split(/[^a-z0-9]+/);
-  for(const c in KW)for(const k of KW[c].split(' '))if(w.includes(k))return c;
+  for(const c in KW){const d=(config.ren||{})[c]||c;if(!CATS.includes(d))continue;for(const k of KW[c].split(' '))if(w.includes(k))return d}
+  for(const c of CATS)if(c!=='Otros'&&w.includes(norm(c)))return c;
   return'Otros';
 }
 const RELLENO=/\b(gaste|gastamos|pague|pagamos|compre|compramos|cargue|me sali[oó]|salio|en|el|la|los|las|un|una|de|del|con|por|al|y|e|pesos|mangos|hoy|ayer|anteayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|debito|credito|tarjeta|efectivo|transferencia|mercado ?pago|billetera|dolares|dolar|usd)\b/g;
@@ -248,7 +263,7 @@ function guardar(o){
 function borrar(id){
   gastos=gastos.filter(g=>g.id!==id);LS.set('gv-gastos',gastos);render();
 }
-function saveConfig(){LS.set('gv-config',config)}
+function saveConfig(){config.cats=CATS.slice();LS.set('gv-config',config)}
 const setSync=t=>$('sync').textContent=t;
 
 /* ---- informe ---- */
@@ -322,6 +337,52 @@ $('csv').onclick=()=>{
   navigator.clipboard.writeText(txt).then(()=>$('csvok').textContent='Copiado ✓',()=>$('csvok').textContent='No se pudo copiar');
 };
 
+/* ---- categorías ---- */
+function drawCats(){
+  $('catlist').innerHTML=CATS.map((c,i)=>`<div class="cl" data-i="${i}"><b>${esc(c)}</b>${c==='Otros'?'<span class="mut small">fija</span><span></span>':'<button type="button" class="ren">Renombrar</button><button type="button" class="del">Borrar</button>'}</div>`).join('');
+}
+const msgC=t=>$('catmsg').textContent=t;
+const limpio=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,30);
+const existe=n=>CATS.some(c=>norm(c)===norm(n));
+$('catform').addEventListener('submit',e=>{
+  e.preventDefault();const n=limpio($('catnew').value);if(!n)return;
+  if(existe(n)){msgC('Esa categoría ya existe.');return}
+  CATS.splice(CATS.length-1,0,n);saveConfig();$('catnew').value='';msgC(`Agregada: ${n}.`);drawCats();render();if(pend.length)drawPend();
+});
+$('catlist').addEventListener('click',e=>{
+  const row=e.target.closest('.cl');if(!row)return;const old=CATS[+row.dataset.i];
+  if(e.target.classList.contains('ren')){
+    row.innerHTML=`<input class="rn" value="${esc(old)}" maxlength="30" aria-label="Nuevo nombre"><button type="button" class="rok">OK</button><button type="button" class="rno">Cancelar</button>`;
+    row.querySelector('.rn').focus();return}
+  if(e.target.classList.contains('rno')){drawCats();return}
+  if(e.target.classList.contains('rok')){
+    const n=limpio(row.querySelector('.rn').value);
+    if(!n||n===old){drawCats();return}
+    if(existe(n)&&norm(n)!==norm(old)){msgC('Ya hay una categoría con ese nombre.');return}
+    CATS[CATS.indexOf(old)]=n;
+    gastos=gastos.map(g=>g.categoria===old?{...g,categoria:n}:g);LS.set('gv-gastos',gastos);
+    const b={...config.budgets};if(old in b){b[n]=b[old];delete b[old]}config.budgets=b;
+    const l={...config.learned};for(const k in l)if(l[k]===old)l[k]=n;config.learned=l;
+    const rn={...(config.ren||{})};for(const k in rn)if(rn[k]===old)rn[k]=n;if(KW[old]&&!(old in rn))rn[old]=n;config.ren=rn;
+    pend.forEach(o=>{if(o.categoria===old)o.categoria=n});
+    saveConfig();msgC(`Renombrada: ${old} → ${n}.`);drawCats();render();if(pend.length)drawPend();return}
+  if(e.target.classList.contains('del')){
+    if(!e.target.classList.contains('conf')){
+      const k=gastos.filter(g=>g.categoria===old).length;
+      e.target.classList.add('conf');e.target.textContent='Confirmar';
+      msgC(k===1?'Su gasto pasa a “Otros”.':k?`Sus ${k} gastos pasan a “Otros”.`:'');
+      setTimeout(()=>{if(e.target.isConnected){e.target.classList.remove('conf');e.target.textContent='Borrar'}},4000);return}
+    CATS=CATS.filter(c=>c!==old);
+    gastos=gastos.map(g=>g.categoria===old?{...g,categoria:'Otros'}:g);LS.set('gv-gastos',gastos);
+    const b={...config.budgets};delete b[old];config.budgets=b;
+    const l={...config.learned};for(const k in l)if(l[k]===old)delete l[k];config.learned=l;
+    pend.forEach(o=>{if(o.categoria===old)o.categoria='Otros'});
+    saveConfig();msgC(`Borrada: ${old}.`);drawCats();render();if(pend.length)drawPend();
+  }
+});
+$('catlist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('rn'))e.target.parentNode.querySelector('.rok').click()});
+drawCats();
+
 render();
 
 /* ---- respaldo ---- */
@@ -340,7 +401,9 @@ $('resf').onchange=async e=>{
   try{
     const d=JSON.parse(await f.text());if(!Array.isArray(d.gastos))throw 0;
     const ids=new Set(gastos.map(g=>g.id));let n=0;
-    d.gastos.forEach(g=>{if(g&&g.id&&!ids.has(g.id)&&+g.monto>0&&/^\d{4}-\d{2}-\d{2}$/.test(g.fecha)){gastos.push({id:String(g.id),monto:+g.monto,moneda:g.moneda==='USD'?'USD':'ARS',categoria:CATS.includes(g.categoria)?g.categoria:'Otros',descripcion:String(g.descripcion||''),fecha:g.fecha,medio:MEDIOS.includes(g.medio)?g.medio:'',creado:+g.creado||0});n++}});
+    d.gastos.forEach(g=>{if(g&&!CATS.includes(g.categoria)&&(config.ren||{})[g.categoria]&&CATS.includes(config.ren[g.categoria]))g={...g,categoria:config.ren[g.categoria]};if(g&&g.id&&!ids.has(g.id)&&+g.monto>0&&/^\d{4}-\d{2}-\d{2}$/.test(g.fecha)){gastos.push({id:String(g.id),monto:+g.monto,moneda:g.moneda==='USD'?'USD':'ARS',categoria:CATS.includes(g.categoria)?g.categoria:'Otros',descripcion:String(g.descripcion||''),fecha:g.fecha,medio:MEDIOS.includes(g.medio)?g.medio:'',creado:+g.creado||0});n++}});
+    if(d.config&&Array.isArray(d.config.cats))d.config.cats.forEach(c=>{c=String(c).slice(0,30);if(c&&!CATS.includes(c))CATS.splice(CATS.length-1,0,c)});
+    if(d.config&&d.config.ren)config.ren={...d.config.ren,...config.ren};
     if(d.config){config.budgets={...(d.config.budgets||{}),...config.budgets};config.learned={...(d.config.learned||{}),...config.learned};saveConfig()}
     LS.set('gv-gastos',gastos);render();$('csvok').textContent=`Restaurado: ${n} gasto${n===1?'':'s'} nuevo${n===1?'':'s'}.`;
   }catch{$('csvok').textContent='Ese archivo no es un respaldo válido.'}
