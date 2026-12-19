@@ -86,6 +86,7 @@ header h1{font-size:17px;font-stretch:100%}
 <style>
 .cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;width:100%;text-align:left;min-height:0}
 .cat .n{font-weight:700}
+.grupos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 8px}.grupos:empty{display:none}.grupos div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.grupos b{display:block;font-size:17px}.grupos span{font-size:13px;color:var(--mut)}
 .cat .m{text-align:right;font-weight:700}
 .cat .d{font-size:13px;color:var(--mut)}
 .cat .d.r{text-align:right}
@@ -100,6 +101,7 @@ header h1{font-size:17px;font-stretch:100%}
 </style>
 <h2>Por categoría</h2>
 <p class="mut small" style="margin:-6px 0 4px">Tocá una categoría para ponerle presupuesto mensual.</p>
+<div id="grupos" class="grupos"></div>
 <div id="cats"></div>
 
 <style>
@@ -136,17 +138,44 @@ header h1{font-size:17px;font-stretch:100%}
 
 <script>
 {
-const DEF_CATS=['Supermercado','Comida afuera','Transporte','Servicios','Hogar','Salud','Ocio','Ropa','Otros'];
+const NEW_CATS=["Comida · Carnicería", "Comida · Panadería", "Comida · Pescadería", "Comida · Restaurantes & Delivery", "Comida · Super", "Comida · Verdulería", "Comida · Naturista", "Comida · Vinos", "Comida · Otros", "Esparcimiento · Golf", "Esparcimiento · Pasajes & Viajes", "Esparcimiento", "Fijos · Alarma", "Fijos · ARBA", "Fijos · Aysa", "Fijos · Naturgy", "Fijos · La Nación", "Fijos · Edenor", "Fijos · Municipalidad MSI", "Fijos · Netflix", "Fijos · Cable y otros", "Fijos · Autos, seguros y patentes", "Fijos · Seguro", "Mantenimiento · Cloro", "Mantenimiento · Marcelo", "Mantenimiento · Vilma", "Mantenimiento · Edit", "Mantenimiento · Hogar", "Mantenimiento · Obras"];
+const OLD_CATS=['Supermercado','Comida afuera','Servicios','Hogar','Ocio'];
+const DEF_CATS=[...NEW_CATS,'Transporte','Salud','Ropa','Otros'];
+const grupo=c=>String(c).split(' · ')[0];
 let CATS=DEF_CATS.slice();
 const MEDIOS=['','débito','crédito','efectivo','transferencia','billetera'];
 const KW={
- 'Supermercado':'super supermercado coto carrefour jumbo disco vea changomas almacen verduleria verdura carniceria chino dietetica fiambreria panaderia mercaderia compras',
- 'Comida afuera':'cafe cafecito restaurante resto restaurant almuerzo cena delivery pedidosya rappi pizza birra cerveza helado mcdonalds burger hamburguesa empanadas bar sushi parrilla merienda desayuno medialunas',
+ 'Comida · Carnicería':'carniceria carnicero carne asado vacio bife bifes pollo chorizo chorizos milanesa milanesas matambre',
+ 'Comida · Panadería':'panaderia pan facturas bizcochos',
+ 'Comida · Pescadería':'pescaderia pescado salmon mariscos langostinos merluza',
+ 'Comida · Verdulería':'verduleria verdura verduras fruta frutas',
+ 'Comida · Naturista':'naturista dietetica herboristeria',
+ 'Comida · Vinos':'vino vinos vinoteca champagne espumante',
+ 'Comida · Restaurantes & Delivery':'restaurante resto restaurant almuerzo cena delivery pedidosya rappi pizza empanadas sushi parrilla cafe cafecito bar helado hamburguesa mcdonalds burger merienda desayuno medialunas birra cerveza',
+ 'Comida · Super':'super supermercado coto carrefour jumbo disco vea changomas dia almacen chino mercaderia compras',
+ 'Comida · Otros':'fiambreria fiambre',
+ 'Esparcimiento · Golf':'golf caddie',
+ 'Esparcimiento · Pasajes & Viajes':'pasaje pasajes vuelo vuelos avion aerolineas viaje hotel airbnb booking despegar',
+ 'Esparcimiento':'cine teatro recital entrada entradas salida juego steam libro libros boliche show',
+ 'Fijos · Alarma':'alarma monitoreo prosegur',
+ 'Fijos · ARBA':'arba inmobiliario',
+ 'Fijos · Aysa':'aysa agua',
+ 'Fijos · Naturgy':'naturgy gas',
+ 'Fijos · La Nación':'nacion diario',
+ 'Fijos · Edenor':'edenor luz electricidad',
+ 'Fijos · Municipalidad MSI':'municipalidad municipal msi abl',
+ 'Fijos · Netflix':'netflix',
+ 'Fijos · Autos, seguros y patentes':'patente patentes vtv',
+ 'Fijos · Seguro':'seguro seguros poliza',
+ 'Fijos · Cable y otros':'cable internet flow personal movistar claro telecentro spotify youtube disney hbo icloud celular telefono',
+ 'Mantenimiento · Cloro':'cloro pileta piscina',
+ 'Mantenimiento · Marcelo':'marcelo',
+ 'Mantenimiento · Vilma':'vilma',
+ 'Mantenimiento · Edit':'edit edith',
+ 'Mantenimiento · Obras':'obra obras albanil materiales corralon pintura pintor',
+ 'Mantenimiento · Hogar':'ferreteria limpieza muebles mueble lavanderia plomero electricista expensas alquiler arreglo',
  'Transporte':'nafta combustible sube colectivo bondi subte tren uber cabify didi taxi remis peaje estacionamiento ypf shell axion cochera gasoil',
- 'Servicios':'luz gas agua internet celular telefono edenor edesur metrogas abl netflix spotify cable seguro flow personal movistar claro youtube disney hbo icloud',
- 'Hogar':'alquiler expensas ferreteria limpieza muebles mueble lavanderia plomero electricista',
  'Salud':'farmacia medico remedios remedio prepaga osde dentista odontologo analisis psicologo psicologa gimnasio gym kinesiologo',
- 'Ocio':'cine teatro recital entrada entradas salida juego steam libro libros viaje hotel boliche show',
  'Ropa':'ropa zapatillas remera pantalon campera zapatos jean buzo medias'
 };
 const $=i=>document.getElementById(i);
@@ -165,6 +194,14 @@ let gastos=[],config={budgets:{},learned:{}},pend=[],cur=new Date();cur.setDate(
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 gastos=LS.get('gv-gastos',[]);config=Object.assign({budgets:{},learned:{},ren:{}},LS.get('gv-config',{}));
 if(Array.isArray(config.cats)&&config.cats.length)CATS=config.cats.slice();if(!CATS.includes('Otros'))CATS.push('Otros');
+if(config.catsV!==2){
+  const usada=c=>gastos.some(g=>g.categoria===c)||(config.budgets||{})[c];
+  const extra=CATS.filter(c=>c!=='Otros'&&!NEW_CATS.includes(c)&&(!OLD_CATS.includes(c)||usada(c)));
+  CATS=[...NEW_CATS,...extra,'Otros'];
+  const MAP={'Supermercado':'Comida · Super','Comida afuera':'Comida · Restaurantes & Delivery','Servicios':'Fijos · Cable y otros','Hogar':'Mantenimiento · Hogar','Ocio':'Esparcimiento'};
+  const L={...(config.learned||{})};for(const k in L)if(MAP[L[k]])L[k]=MAP[L[k]];config.learned=L;
+  config.catsV=2;config.cats=CATS.slice();LS.set('gv-config',config);
+}
 
 /* ---- parser local ---- */
 const DIAS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
@@ -200,7 +237,7 @@ function catDe(t){
   for(const k of Object.keys(config.learned||{}))if(k&&t.includes(k)&&CATS.includes(config.learned[k]))return config.learned[k];
   const w=t.split(/[^a-z0-9]+/);
   for(const c in KW){const d=(config.ren||{})[c]||c;if(!CATS.includes(d))continue;for(const k of KW[c].split(' '))if(w.includes(k))return d}
-  for(const c of CATS)if(c!=='Otros'&&w.includes(norm(c)))return c;
+  for(const c of CATS)if(c!=='Otros'&&w.includes(norm(c.split(' · ').pop())))return c;
   return'Otros';
 }
 const RELLENO=/\b(gaste|gastamos|pague|pagamos|compre|compramos|cargue|me sali[oó]|salio|en|el|la|los|las|un|una|de|del|con|por|al|y|e|pesos|mangos|hoy|ayer|anteayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|debito|credito|tarjeta|efectivo|transferencia|mercado ?pago|billetera|dolares|dolar|usd)\b/g;
@@ -298,6 +335,9 @@ function render(){
   $('usd').textContent=usd.length?`Además: ${fmtU(sum(usd))} en ${usd.length} gasto${usd.length>1?'s':''} en dólares.`:'';
 
   const porCat=CATS.map(c=>{const a=ars.filter(g=>g.categoria===c),p=antHasta.filter(g=>g.categoria===c);return{c,t:sum(a),n:a.length,p:sum(p),b:+(config.budgets||{})[c]||0}}).filter(o=>o.t||o.b).sort((a,b)=>b.t-a.t);
+  const porG={};ars.forEach(g=>{const k=grupo(g.categoria);porG[k]=(porG[k]||0)+(+g.monto||0)});
+  const gl=Object.entries(porG).sort((a,b)=>b[1]-a[1]);
+  $('grupos').innerHTML=gl.length>1?gl.map(([k,v])=>`<div><b class="num">${fmt(v)}</b><span>${esc(k)} · ${tot?Math.round(v/tot*100):0}%</span></div>`).join(''):'';
   const max=Math.max(1,...porCat.map(o=>Math.max(o.t,o.b)));
   $('cats').innerHTML=porCat.length?porCat.map(o=>{
     const pct=tot?Math.round(o.t/tot*100):0,dv=o.p?Math.round((o.t/o.p-1)*100):null,over=o.b&&o.t>o.b;
