@@ -138,36 +138,38 @@ header h1{font-size:17px;font-stretch:100%}
 
 <script>
 {
-const NEW_CATS=["Comida · Carnicería", "Comida · Panadería", "Comida · Pescadería", "Comida · Restaurantes & Delivery", "Comida · Super", "Comida · Verdulería", "Comida · Naturista", "Comida · Vinos", "Comida · Otros", "Esparcimiento · Golf", "Esparcimiento · Pasajes & Viajes", "Esparcimiento", "Fijos · Alarma", "Fijos · ARBA", "Fijos · Aysa", "Fijos · Naturgy", "Fijos · La Nación", "Fijos · Edenor", "Fijos · Municipalidad MSI", "Fijos · Netflix", "Fijos · Cable y otros", "Fijos · Autos, seguros y patentes", "Fijos · Seguro", "Mantenimiento · Cloro", "Mantenimiento · Marcelo", "Mantenimiento · Vilma", "Mantenimiento · Edit", "Mantenimiento · Hogar", "Mantenimiento · Obras"];
+const NEW_CATS=["Carnicería", "Panadería", "Pescadería", "Restaurantes & Delivery", "Super", "Verdulería", "Naturista", "Vinos", "Otros comida", "Esparcimiento · Golf", "Esparcimiento · Pasajes & Viajes", "Esparcimiento", "Alarma", "ARBA", "Aysa", "Naturgy", "La Nación", "Edenor", "Municipalidad MSI", "Netflix", "Cable y otros", "Autos, seguros y patentes", "Seguro", "Mantenimiento · Cloro", "Mantenimiento · Marcelo", "Mantenimiento · Vilma", "Mantenimiento · Edit", "Mantenimiento · Hogar", "Mantenimiento · Obras"];
 const OLD_CATS=['Supermercado','Comida afuera','Servicios','Hogar','Ocio'];
 const DEF_CATS=[...NEW_CATS,'Transporte','Salud','Ropa','Otros'];
-const grupo=c=>String(c).split(' · ')[0];
+const GRUPO={"Carnicería": "Comida", "Panadería": "Comida", "Pescadería": "Comida", "Restaurantes & Delivery": "Comida", "Super": "Comida", "Verdulería": "Comida", "Naturista": "Comida", "Vinos": "Comida", "Otros comida": "Comida", "Alarma": "Fijos", "ARBA": "Fijos", "Aysa": "Fijos", "Naturgy": "Fijos", "La Nación": "Fijos", "Edenor": "Fijos", "Municipalidad MSI": "Fijos", "Netflix": "Fijos", "Cable y otros": "Fijos", "Autos, seguros y patentes": "Fijos", "Seguro": "Fijos"};
+const grupo=c=>GRUPO[c]||String(c).split(' · ')[0];
+const REN3={"Comida · Carnicería": "Carnicería", "Comida · Panadería": "Panadería", "Comida · Pescadería": "Pescadería", "Comida · Restaurantes & Delivery": "Restaurantes & Delivery", "Comida · Super": "Super", "Comida · Verdulería": "Verdulería", "Comida · Naturista": "Naturista", "Comida · Vinos": "Vinos", "Comida · Otros": "Otros comida", "Fijos · Alarma": "Alarma", "Fijos · ARBA": "ARBA", "Fijos · Aysa": "Aysa", "Fijos · Naturgy": "Naturgy", "Fijos · La Nación": "La Nación", "Fijos · Edenor": "Edenor", "Fijos · Municipalidad MSI": "Municipalidad MSI", "Fijos · Netflix": "Netflix", "Fijos · Cable y otros": "Cable y otros", "Fijos · Autos, seguros y patentes": "Autos, seguros y patentes", "Fijos · Seguro": "Seguro"};
 let CATS=DEF_CATS.slice();
 const MEDIOS=['','débito','crédito','efectivo','transferencia','billetera'];
 const KW={
- 'Comida · Carnicería':'carniceria carnicero carne asado vacio bife bifes pollo chorizo chorizos milanesa milanesas matambre',
- 'Comida · Panadería':'panaderia pan facturas bizcochos',
- 'Comida · Pescadería':'pescaderia pescado salmon mariscos langostinos merluza',
- 'Comida · Verdulería':'verduleria verdura verduras fruta frutas',
- 'Comida · Naturista':'naturista dietetica herboristeria',
- 'Comida · Vinos':'vino vinos vinoteca champagne espumante',
- 'Comida · Restaurantes & Delivery':'restaurante resto restaurant almuerzo cena delivery pedidosya rappi pizza empanadas sushi parrilla cafe cafecito bar helado hamburguesa mcdonalds burger merienda desayuno medialunas birra cerveza',
- 'Comida · Super':'super supermercado coto carrefour jumbo disco vea changomas dia almacen chino mercaderia compras',
- 'Comida · Otros':'fiambreria fiambre',
+ 'Carnicería':'carniceria carnicero carne asado vacio bife bifes pollo chorizo chorizos milanesa milanesas matambre',
+ 'Panadería':'panaderia pan facturas bizcochos',
+ 'Pescadería':'pescaderia pescado salmon mariscos langostinos merluza',
+ 'Verdulería':'verduleria verdura verduras fruta frutas',
+ 'Naturista':'naturista dietetica herboristeria',
+ 'Vinos':'vino vinos vinoteca champagne espumante',
+ 'Restaurantes & Delivery':'restaurante resto restaurant almuerzo cena delivery pedidosya rappi pizza empanadas sushi parrilla cafe cafecito bar helado hamburguesa mcdonalds burger merienda desayuno medialunas birra cerveza',
+ 'Super':'super supermercado coto carrefour jumbo disco vea changomas dia almacen chino mercaderia compras',
+ 'Otros comida':'fiambreria fiambre',
  'Esparcimiento · Golf':'golf caddie',
  'Esparcimiento · Pasajes & Viajes':'pasaje pasajes vuelo vuelos avion aerolineas viaje hotel airbnb booking despegar',
  'Esparcimiento':'cine teatro recital entrada entradas salida juego steam libro libros boliche show',
- 'Fijos · Alarma':'alarma monitoreo prosegur',
- 'Fijos · ARBA':'arba inmobiliario',
- 'Fijos · Aysa':'aysa agua',
- 'Fijos · Naturgy':'naturgy gas',
- 'Fijos · La Nación':'nacion diario',
- 'Fijos · Edenor':'edenor luz electricidad',
- 'Fijos · Municipalidad MSI':'municipalidad municipal msi abl',
- 'Fijos · Netflix':'netflix',
- 'Fijos · Autos, seguros y patentes':'patente patentes vtv',
- 'Fijos · Seguro':'seguro seguros poliza',
- 'Fijos · Cable y otros':'cable internet flow personal movistar claro telecentro spotify youtube disney hbo icloud celular telefono',
+ 'Alarma':'alarma monitoreo prosegur',
+ 'ARBA':'arba inmobiliario',
+ 'Aysa':'aysa agua',
+ 'Naturgy':'naturgy gas',
+ 'La Nación':'nacion diario',
+ 'Edenor':'edenor luz electricidad',
+ 'Municipalidad MSI':'municipalidad municipal msi abl',
+ 'Netflix':'netflix',
+ 'Autos, seguros y patentes':'patente patentes vtv',
+ 'Seguro':'seguro seguros poliza',
+ 'Cable y otros':'cable internet flow personal movistar claro telecentro spotify youtube disney hbo icloud celular telefono',
  'Mantenimiento · Cloro':'cloro pileta piscina',
  'Mantenimiento · Marcelo':'marcelo',
  'Mantenimiento · Vilma':'vilma',
@@ -198,9 +200,17 @@ if(config.catsV!==2){
   const usada=c=>gastos.some(g=>g.categoria===c)||(config.budgets||{})[c];
   const extra=CATS.filter(c=>c!=='Otros'&&!NEW_CATS.includes(c)&&(!OLD_CATS.includes(c)||usada(c)));
   CATS=[...NEW_CATS,...extra,'Otros'];
-  const MAP={'Supermercado':'Comida · Super','Comida afuera':'Comida · Restaurantes & Delivery','Servicios':'Fijos · Cable y otros','Hogar':'Mantenimiento · Hogar','Ocio':'Esparcimiento'};
+  const MAP={'Supermercado':'Super','Comida afuera':'Restaurantes & Delivery','Servicios':'Cable y otros','Hogar':'Mantenimiento · Hogar','Ocio':'Esparcimiento'};
   const L={...(config.learned||{})};for(const k in L)if(MAP[L[k]])L[k]=MAP[L[k]];config.learned=L;
   config.catsV=2;config.cats=CATS.slice();LS.set('gv-config',config);
+}
+if(config.catsV===2){
+  const f=c=>REN3[c]||c;
+  CATS=CATS.map(f);
+  let cg=false;gastos.forEach(g=>{if(REN3[g.categoria]){g.categoria=f(g.categoria);cg=true}});if(cg)LS.set('gv-gastos',gastos);
+  const B={};for(const k in (config.budgets||{}))B[f(k)]=config.budgets[k];config.budgets=B;
+  const L={...(config.learned||{})};for(const k in L)L[k]=f(L[k]);config.learned=L;
+  config.catsV=3;config.cats=CATS.slice();LS.set('gv-config',config);
 }
 
 /* ---- parser local ---- */
