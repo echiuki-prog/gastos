@@ -68,6 +68,8 @@ header h1{font-size:17px;font-stretch:100%}
 .card label{font-size:13px;color:var(--mut);display:grid;gap:2px}
 .card .acc{display:flex;gap:8px;justify-content:flex-end}
 .card .acc .si{background:var(--red);color:#fff;font-weight:700}
+.card .g.fin{grid-template-columns:96px minmax(0,1fr)}
+.card .fin .acc button{flex:1;padding:0 8px}
 .todas{display:flex;gap:8px}
 .todas button{flex:1}.todas .si{background:var(--red);color:#fff;font-weight:700}
 </style>
@@ -234,7 +236,7 @@ function drawPend(){
     <label>Descripción<input data-f="descripcion" value="${esc(o.descripcion)}"></label>
     <div class="g"><label>Fecha<input type="date" data-f="fecha" value="${esc(o.fecha)}"></label>
     <label>Medio<select data-f="medio">${MEDIOS.map(m=>`<option value="${m}"${m===o.medio?' selected':''}>${m||'—'}</option>`).join('')}</select></label></div>
-    <div class="g"><label>Moneda<select data-f="moneda"><option${o.moneda==='ARS'?' selected':''}>ARS</option><option${o.moneda==='USD'?' selected':''}>USD</option></select></label>
+    <div class="g fin"><label>Moneda<select data-f="moneda"><option${o.moneda==='ARS'?' selected':''}>ARS</option><option${o.moneda==='USD'?' selected':''}>USD</option></select></label>
     <div class="acc" style="align-items:end"><button type="button" data-a="no">Descartar</button><button type="button" class="si" data-a="si">Guardar</button></div></div>
   </div>`).join('')+(pend.length>1?`<div class="todas"><button type="button" data-a="nada">Descartar todos</button><button type="button" class="si" data-a="todos">Guardar los ${pend.length}</button></div>`:'');
 }
